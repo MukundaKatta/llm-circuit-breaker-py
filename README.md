@@ -63,6 +63,57 @@ For real use, narrow it to provider-side failures (5xx, throttling,
 timeouts) and skip caller bugs (4xx, validation, auth) so they don't
 poison the breaker for everyone else.
 
+### Built-in provider predicates
+
+For the major LLM providers, you can drop in a ready-made detector:
+
+```python
+from llm_circuit_breaker import CircuitBreaker, predicates
+
+cb = CircuitBreaker()
+cb.call(call_anthropic, should_count=predicates.anthropic)
+cb.call(call_openai,    should_count=predicates.openai)
+cb.call(call_bedrock,   should_count=predicates.bedrock)
+cb.call(call_gemini,    should_count=predicates.gemini)
+
+# Or compose, for a router that talks to multiple providers:
+detect = predicates.any_of(predicates.anthropic, predicates.openai)
+cb.call(unified_router_call, should_count=detect)
+```
+
+Each detector matches `str(exc)` against the provider's documented
+service-failure codes (`rate_limit_error`, `overloaded_error`, etc.) and
+ignores caller-side failures (`authentication_error`, `invalid_request_error`).
+The code lists track [llm-retry-py's `predicates`](https://pypi.org/project/llm-retry-py/)
+so the two libs stay in sync.
+
+There's also an HTTP-status helper when you've extracted the status off
+your client's exception type:
+
+```python
+predicates.is_http_status_service_failure(429)   # True
+predicates.is_http_status_service_failure(401)   # False
+```
+
+## `@guard` decorator
+
+If you'd rather not sprinkle `cb.call(fn, ...)` at every call site:
+
+```python
+from llm_circuit_breaker import CircuitBreaker, guard, predicates
+
+cb = CircuitBreaker()
+
+@guard(cb, should_count=predicates.anthropic)
+def chat(prompt):
+    return client.messages.create(model="...", messages=[{"role": "user", "content": prompt}])
+
+chat("hello")  # routed through the breaker; raises CircuitOpenError if open
+```
+
+Works with both `CircuitBreaker` and `AsyncCircuitBreaker`; the decorator
+returns a coroutine wrapper when given an async breaker.
+
 ## Config
 
 ```python

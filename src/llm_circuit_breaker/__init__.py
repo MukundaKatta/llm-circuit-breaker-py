@@ -28,6 +28,7 @@ State machine:
 Sibling to the Rust crate `llm-circuit-breaker`.
 """
 
+from llm_circuit_breaker import predicates
 from llm_circuit_breaker.breaker import (
     AsyncCircuitBreaker,
     BreakerConfig,
@@ -35,9 +36,10 @@ from llm_circuit_breaker.breaker import (
     BreakerStats,
     CircuitBreaker,
     CircuitOpenError,
+    guard,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "AsyncCircuitBreaker",
@@ -47,4 +49,6 @@ __all__ = [
     "CircuitBreaker",
     "CircuitOpenError",
     "__version__",
+    "guard",
+    "predicates",
 ]

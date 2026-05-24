@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "llm-circuit-breaker-py"
-version = "0.1.0"
-description = "Tiny circuit breaker for LLM API calls. Closed/Open/HalfOpen state machine, thread-safe, zero runtime deps. Pairs with llm-retry."
+version = "0.2.0"
+description = "Tiny circuit breaker for LLM API calls. Closed/Open/HalfOpen state machine, thread-safe, async-friendly, zero runtime deps. Ships provider-specific should_count predicates (Anthropic/OpenAI/Bedrock/Gemini) and a @guard decorator. Pairs with llm-retry."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

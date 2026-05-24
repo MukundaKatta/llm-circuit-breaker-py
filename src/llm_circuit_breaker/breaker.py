@@ -394,6 +394,52 @@ class AsyncCircuitBreaker:
             self._inner.half_open_in_flight = 0
 
 
+def guard(
+    breaker: CircuitBreaker | AsyncCircuitBreaker,
+    *,
+    should_count: Callable[[BaseException], bool] | None = None,
+):
+    """Decorator form of `breaker.call`.
+
+    Wrap a function so every call goes through the breaker without
+    sprinkling `breaker.call(fn, ...)` at the call site:
+
+        cb = CircuitBreaker()
+
+        @guard(cb, should_count=predicates.anthropic)
+        def chat(prompt):
+            return client.messages.create(...)
+
+        chat("hello")  # short-circuits with CircuitOpenError if cb is open
+
+    Works with both `CircuitBreaker` and `AsyncCircuitBreaker`; for the
+    async breaker the wrapped function is awaited.  Sync callables wrapped
+    on an `AsyncCircuitBreaker` decorator return a coroutine (matching the
+    async breaker's `.call` semantics).
+    """
+
+    def decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
+        if isinstance(breaker, AsyncCircuitBreaker):
+
+            async def async_wrapper(*args: Any, **kwargs: Any):
+                return await breaker.call(fn, *args, should_count=should_count, **kwargs)
+
+            async_wrapper.__wrapped__ = fn  # type: ignore[attr-defined]
+            async_wrapper.__name__ = getattr(fn, "__name__", "guarded")
+            async_wrapper.__doc__ = fn.__doc__
+            return async_wrapper
+
+        def sync_wrapper(*args: Any, **kwargs: Any):
+            return breaker.call(fn, *args, should_count=should_count, **kwargs)
+
+        sync_wrapper.__wrapped__ = fn  # type: ignore[attr-defined]
+        sync_wrapper.__name__ = getattr(fn, "__name__", "guarded")
+        sync_wrapper.__doc__ = fn.__doc__
+        return sync_wrapper
+
+    return decorator
+
+
 __all__ = [
     "AsyncCircuitBreaker",
     "BreakerConfig",
@@ -401,4 +447,5 @@ __all__ = [
     "BreakerStats",
     "CircuitBreaker",
     "CircuitOpenError",
+    "guard",
 ]
