@@ -30,9 +30,7 @@ class CircuitOpenError(Exception):
         self.recovery_timeout_s = recovery_timeout_s
         if opened_at is not None and recovery_timeout_s is not None:
             remaining = max(0.0, (opened_at + recovery_timeout_s) - time.monotonic())
-            super().__init__(
-                f"circuit breaker is open; retry in ~{remaining:.2f}s"
-            )
+            super().__init__(f"circuit breaker is open; retry in ~{remaining:.2f}s")
         else:
             super().__init__("circuit breaker is open; call short-circuited")
 
@@ -214,9 +212,7 @@ class CircuitBreaker:
         with self._lock:
             self._inner.total_successes += 1
             if self._inner.state == BreakerState.HALF_OPEN:
-                self._inner.half_open_in_flight = max(
-                    0, self._inner.half_open_in_flight - 1
-                )
+                self._inner.half_open_in_flight = max(0, self._inner.half_open_in_flight - 1)
             # any success closes the breaker
             self._inner.state = BreakerState.CLOSED
             self._inner.failure_count = 0
@@ -229,9 +225,7 @@ class CircuitBreaker:
             self._inner.total_failures += 1
             was_half_open = self._inner.state == BreakerState.HALF_OPEN
             if was_half_open:
-                self._inner.half_open_in_flight = max(
-                    0, self._inner.half_open_in_flight - 1
-                )
+                self._inner.half_open_in_flight = max(0, self._inner.half_open_in_flight - 1)
             if not should_count(exc):
                 # uncounted error: leave failure_count alone, stay in
                 # current state (HalfOpen probes don't re-open on
@@ -359,9 +353,7 @@ class AsyncCircuitBreaker:
         async with self._lock:
             self._inner.total_successes += 1
             if self._inner.state == BreakerState.HALF_OPEN:
-                self._inner.half_open_in_flight = max(
-                    0, self._inner.half_open_in_flight - 1
-                )
+                self._inner.half_open_in_flight = max(0, self._inner.half_open_in_flight - 1)
             self._inner.state = BreakerState.CLOSED
             self._inner.failure_count = 0
             self._inner.opened_at = None
@@ -373,9 +365,7 @@ class AsyncCircuitBreaker:
             self._inner.total_failures += 1
             was_half_open = self._inner.state == BreakerState.HALF_OPEN
             if was_half_open:
-                self._inner.half_open_in_flight = max(
-                    0, self._inner.half_open_in_flight - 1
-                )
+                self._inner.half_open_in_flight = max(0, self._inner.half_open_in_flight - 1)
             if not should_count(exc):
                 return
             self._inner.failure_count += 1

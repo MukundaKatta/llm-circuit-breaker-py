@@ -345,3 +345,36 @@ async def test_async_reset_clears_state_but_keeps_counters() -> None:
     # observability counters survive a manual reset
     assert snap.total_calls >= 1
     assert snap.total_failures >= 1
+
+
+async def test_async_half_open_failure_reopens_breaker() -> None:
+    import asyncio
+
+    acb = AsyncCircuitBreaker(BreakerConfig(failure_threshold=1, recovery_timeout_s=0.05))
+
+    async def aboom() -> int:
+        raise _BoomError("x")
+
+    with pytest.raises(_BoomError):
+        await acb.call(aboom, should_count=_is_server)
+    assert await acb.get_state() == BreakerState.OPEN
+    await asyncio.sleep(0.1)
+    # window elapsed -> HalfOpen; a counted failure on the probe re-opens
+    with pytest.raises(_BoomError):
+        await acb.call(aboom, should_count=_is_server)
+    assert await acb.get_state() == BreakerState.OPEN
+
+
+# ---------------------------------------------------------------------------
+# config view
+# ---------------------------------------------------------------------------
+
+
+def test_config_property_exposes_supplied_config() -> None:
+    cfg = BreakerConfig(failure_threshold=7, recovery_timeout_s=12.0, half_open_max_calls=2)
+    assert CircuitBreaker(cfg).config is cfg
+
+
+async def test_async_config_property_exposes_supplied_config() -> None:
+    cfg = BreakerConfig(failure_threshold=4)
+    assert AsyncCircuitBreaker(cfg).config is cfg

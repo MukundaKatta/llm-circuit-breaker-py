@@ -105,14 +105,32 @@ def test_http_status_predicate(code: int, expected: bool):
 
 
 # ---------------------------------------------------------------------------
+# contains_any helper
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "s,patterns,expected",
+    [
+        ("rate_limit_error: oops", ("rate_limit_error", "timeout"), True),
+        ("clean message", ("rate_limit_error", "timeout"), False),
+        ("anything", (), False),
+        ("Timeout", ("timeout",), False),  # case-sensitive
+    ],
+)
+def test_contains_any(s: str, patterns: tuple[str, ...], expected: bool):
+    assert predicates.contains_any(s, patterns) is expected
+
+
+# ---------------------------------------------------------------------------
 # any_of composer
 # ---------------------------------------------------------------------------
 
 
 def test_any_of_combines_detectors():
     detect = predicates.any_of(predicates.anthropic, predicates.openai)
-    assert detect(Exception("rate_limit_error")) is True       # anthropic match
-    assert detect(Exception("rate_limit_exceeded")) is True    # openai match
+    assert detect(Exception("rate_limit_error")) is True  # anthropic match
+    assert detect(Exception("rate_limit_exceeded")) is True  # openai match
     assert detect(Exception("authentication_error")) is False  # neither
 
 
